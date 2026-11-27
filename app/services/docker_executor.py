@@ -506,7 +506,7 @@ class DockerExecutor:
                             logger.info(f"Processing changed file: {file_path}, size: {file_size}")
 
                             # Calculate file metadata
-                            content_type, _ = mimetypes.guess_type(file_path.name) or ("application/octet-stream", None)
+                            content_type = mimetypes.guess_type(file_path.name)[0] or "application/octet-stream"
                             etag = hashlib.md5(str(file_path.stat().st_mtime).encode()).hexdigest()
 
                             # Prepare file data for database

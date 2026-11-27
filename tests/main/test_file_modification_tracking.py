@@ -223,3 +223,27 @@ print('File deleted and new file created')
     returned_files = result["files"]
     assert len(returned_files) == 1
     assert "new.txt" in returned_files[0]["name"] 
+
+def test_unknown_extension_content_type():
+    """Files with no or unknown extension fall back to application/octet-stream."""
+    code = """
+with open('/mnt/data/data_dump', 'w') as f:
+    f.write('test')
+with open('/mnt/data/blob.qqzz9', 'w') as f:
+    f.write('test')
+print('done')
+"""
+    response = client.post("/v1/execute", json={"code": code, "lang": "py"})
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result["run"]["status"] == "ok"
+    assert {f["name"] for f in result["files"]} == {"data_dump", "blob.qqzz9"}
+
+    listing = client.get(f"/v1/files/{result['session_id']}")
+    assert listing.status_code == 200
+    content_types = {f["name"]: f["contentType"] for f in listing.json()}
+    assert content_types == {
+        "data_dump": "application/octet-stream",
+        "blob.qqzz9": "application/octet-stream",
+    }
